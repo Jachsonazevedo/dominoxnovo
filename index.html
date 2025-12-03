@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCHOLA DA MENTE - Passatempo Inteligente</title>
+    
+    <!-- React e ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel para traduzir JSX no navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background-color: #1e3c00; }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+        
+        /* Scrollbar customizada para a mesa */
+        ::-webkit-scrollbar { height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.5); }
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+const { useState, useEffect, useRef } = React;
+
+// --- TEMAS E ESTILOS GERAIS ---
+
+const THEMES = {
+  classic: { 
+    name: 'Clássico (Verde)', 
+    bg: '#1e3c00', 
+    text: '#FFFFFF', 
+    boardBg: 'radial-gradient(circle at center, #43A047 0%, #1B5E20 80%, #003300 100%)', 
+    boardBorder: '#5D4037' 
+  },
+  blue: { 
+    name: 'Azul Casino', 
+    bg: '#0D47A1', 
+    text: '#FFFFFF', 
+    boardBg: 'radial-gradient(circle at center, #42A5F5 0%, #1565C0 80%, #002171 100%)',
+    boardBorder: '#002171' 
+  },
+  wood: { 
+    name: 'Madeira', 
+    bg: '#4E342E', 
+    text: '#FFFFFF', 
+    boardBg: '#5D4037',
+    boardBorder: '#3E2723'
+  },
+  dark: { 
+    name: 'Noturno', 
+    bg: '#121212', 
+    text: '#E0E0E0', 
+    boardBg: '#212121',
+    boardBorder: '#424242'
+  },
+};
+
+const S = {
+  container: (themeKey) => ({
+    height: '100vh', 
+    maxHeight: '100vh',
+    fontFamily: '"Verdana", "Arial", sans-serif',
+    backgroundColor: THEMES[themeKey].bg,
+    color: THEMES[themeKey].text,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    padding: '0px',
+    boxSizing: 'border-box',
+    overflow: 'hidden', 
+  }),
+  card: {
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    color: '#000',
+    padding: '30px',
+    borderRadius: '16px',
+    width: '90%',
+    maxWidth: '600px',
+    textAlign: 'center',
+    boxShadow: '0 8px 20px rgba(0,0,0,0.5)',
+    border: '4px solid #aaa',
+    marginTop: 'auto',
+    marginBottom: 'auto', 
+  },
+  title: {
+    fontSize: '2.2rem',
+    marginBottom: '20px',
+    fontWeight: '900',
+    color: '#2E7D32',
+    textTransform: 'uppercase',
+    textShadow: '1px 1px 2px rgba(0,0,0,0.1)',
+  },
+  subTitle: {
+    fontSize: '1.2rem',
+    color: '#555',
+    marginBottom: '30px',
+    fontWeight: 'bold',
+  },
+  label: {
+    fontSize: '1.5rem',
+    marginBottom: '15px',
+    display: 'block',
+    color: '#000',
+    fontWeight: 'bold',
+  },
+  input: {
+    fontSize: '1.8rem',
+    padding: '15px',
+    borderRadius: '8px',
+    border: '3px solid #333',
+    width: '90%',
+    marginBottom: '30px',
+    textAlign: 'center',
+    color: '#000000',
+    backgroundColor: '#FFFFFF',
+    fontWeight: 'bold',
+  },
+  button: (primary = false) => ({
+    fontSize: '1.4rem',
+    padding: '20px 30px',
+    margin: '12px',
+    borderRadius: '12px',
+    border: 'none',
+    borderBottom: primary ? '6px solid #bf360c' : '6px solid #757575',
+    cursor: 'pointer',
+    backgroundColor: primary ? '#FF5722' : '#BDBDBD', 
+    color: primary ? '#FFF' : '#000',
+    fontWeight: '900',
+    minWidth: '240px',
+    boxShadow: '0 4px 8px rgba(0,0,0,0.4)',
+    transition: 'all 0.1s',
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+  }),
+  gameArea: {
+    display: 'flex',
+    flexDirection: 'column',
+    width: '100%',
+    height: '100%',
+    justifyContent: 'space-between',
+  },
+  topPanel: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: '10px',
+    padding: '10px',
+    flex: '0 0 auto',
+    zIndex: 10,
+  },
+  infoBox: (highlight = false) => ({
+    background: highlight ? 'linear-gradient(to bottom, #FFD54F, #FFB300)' : 'linear-gradient(to bottom, #ECEFF1, #CFD8DC)',
+    border: '2px solid #555',
+    borderBottom: '4px solid #333', 
+    borderRadius: '10px',
+    padding: '8px 15px',
+    color: '#000',
+    fontWeight: 'bold',
+    fontSize: '1rem',
+    boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
+    minWidth: '80px',
+    textAlign: 'center',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+  }),
+  boardArea: (themeKey) => ({
+    flex: 1, 
+    width: '100%', 
+    background: THEMES[themeKey].boardBg,
+    borderTop: `15px solid ${THEMES[themeKey].boardBorder}`,
+    borderBottom: `15px solid ${THEMES[themeKey].boardBorder}`,
+    padding: '20px', 
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    overflowX: 'auto',
+    overflowY: 'hidden',
+    whiteSpace: 'nowrap',
+    boxShadow: 'inset 0 0 50px rgba(0,0,0,0.8)',
+    position: 'relative',
+  }),
+  playerArea: {
+    flex: '0 0 auto',
+    background: 'linear-gradient(to bottom, #3E2723 0%, #281813 100%)',
+    borderTop: '5px solid #D7CCC8',
+    paddingBottom: '20px',
+    paddingTop: '10px',
+    boxShadow: '0 -5px 20px rgba(0,0,0,0.5)',
+    zIndex: 20,
+    width: '100%',
+  },
+  handArea: {
+    display: 'flex',
+    flexWrap: 'nowrap',
+    overflowX: 'auto',
+    justifyContent: 'center',
+    gap: '10px',
+    padding: '10px',
+    minHeight: '130px',
+  },
+  tile: (selected, playable) => ({
+    width: '60px', 
+    height: '110px',
+    minWidth: '60px',
+    backgroundColor: '#FFF8E1', 
+    color: '#000',
+    border: selected ? '4px solid #FFD700' : '1px solid #333',
+    borderRadius: '10px',
+    display: 'flex',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
+    fontSize: '1.8rem',
+    fontWeight: '900',
+    cursor: 'pointer',
+    opacity: playable ? 1 : 0.6,
+    boxShadow: selected ? '0 0 25px #FFD700' : '2px 2px 5px rgba(0,0,0,0.5)', 
+    transform: selected ? 'translateY(-20px) scale(1.1)' : 'none',
+    transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)', 
+  }),
+  tileBack: {
+    width: '50px',
+    height: '90px',
+    background: 'repeating-linear-gradient(45deg, #212121, #212121 10px, #424242 10px, #424242 20px)',
+    border: '2px solid #EEE',
+    borderRadius: '8px',
+    display: 'inline-block',
+    margin: '4px',
+    boxShadow: '3px 3px 6px rgba(0,0,0,0.6)',
+  },
+};
+
+// --- LOGICA DO JOGO ---
+
+const generateTiles = () => {
+  const tiles = [];
+  for (let i = 0; i <= 6; i++) {
+    for (let j = i; j <= 6; j++) {
+      tiles.push([i, j]);
+    }
+  }
+  return tiles;
+};
+
+const shuffle = (array) => {
+  return [...array].sort(() => Math.random() - 0.5);
+};
+
+// --- COMPONENTE PRINCIPAL ---
+
+function App() {
+  const [currentScreen, setCurrentScreen] = useState('name');
+  const [userName, setUserName] = useState('');
+  const [coins, setCoins] = useState(100);
+  const [theme, setTheme] = useState('classic');
+
+  const [gameMode, setGameMode] = useState('1x1');
+  const [difficulty, setDifficulty] = useState('medium');
+  
+  const [players, setPlayers] = useState([]);
+  const [boneyard, setBoneyard] = useState([]);
+  const [board, setBoard] = useState([]);
+  const [boardLeftVal, setBoardLeftVal] = useState(null);
+  const [boardRightVal, setBoardRightVal] = useState(null);
+  const [turnIndex, setTurnIndex] = useState(0);
+  const [consecutivePasses, setConsecutivePasses] = useState(0);
+  const [gameResult, setGameResult] = useState(null);
+  const [selectedTileIndex, setSelectedTileIndex] = useState(null);
+  const [message, setMessage] = useState('');
+
+  const aiTimeoutRef = useRef(null);
+
+  const handleNameSubmit = () => { if (userName.trim()) setCurrentScreen('mode'); };
+
+  const handleModeSelect = (mode) => {
+    setGameMode(mode);
+    setCurrentScreen('partnerOrDifficulty');
+  };
+
+  const handleConfigConfirm = (diff) => {
+    setDifficulty(diff);
+    setCurrentScreen('theme');
+  };
+
+  const startGame = () => {
+    const allTiles = shuffle(generateTiles());
+    let newPlayers = [];
+    const human = { id: 0, name: userName, type: 'human', hand: [], team: 1 };
+    
+    if (gameMode === '1x1') {
+      human.hand = allTiles.slice(0, 7);
+      const ai = { id: 1, name: 'Computador', type: 'ai', hand: allTiles.slice(7, 14), team: 2, difficulty };
+      newPlayers = [human, ai];
+      setBoneyard(allTiles.slice(14));
+    } else if (gameMode === 'individual_4') {
+      human.hand = allTiles.slice(0, 7);
+      const ai1 = { id: 1, name: 'Ana Real', type: 'ai', hand: allTiles.slice(7, 14), team: 2, difficulty };
+      const ai2 = { id: 2, name: 'Seu Bento', type: 'ai', hand: allTiles.slice(14, 21), team: 3, difficulty };
+      const ai3 = { id: 3, name: 'Prof. Damas', type: 'ai', hand: allTiles.slice(21, 28), team: 4, difficulty };
+      newPlayers = [human, ai1, ai2, ai3];
+      setBoneyard([]);
+    } else { // 2x2
+      human.hand = allTiles.slice(0, 7);
+      const rival1 = { id: 1, name: 'Rival 1', type: 'ai', hand: allTiles.slice(7, 14), team: 2, difficulty: 'medium' }; 
+      const partner = { id: 2, name: getPartnerName(difficulty), type: 'ai', hand: allTiles.slice(14, 21), team: 1, difficulty };
+      const rival2 = { id: 3, name: 'Rival 2', type: 'ai', hand: allTiles.slice(21, 28), team: 2, difficulty: 'medium' };
+      newPlayers = [human, rival1, partner, rival2];
+      setBoneyard([]);
+    }
+
+    setPlayers(newPlayers);
+    setBoard([]);
+    setBoardLeftVal(null);
+    setBoardRightVal(null);
+    setConsecutivePasses(0);
+    setMessage('Jogo Iniciado! Selecione uma peça.');
+    setTurnIndex(0); 
+    setCurrentScreen('game');
+  };
+
+  const getPartnerName = (diff) => {
+    if (diff === 'easy') return 'Ana Real (Inic.)';
+    if (diff === 'medium') return 'Seu Bento (Med.)';
+    return 'Prof. Damas (Adv.)';
+  };
+
+  const checkPlayable = (tile, side) => {
+    if (board.length === 0) return { canLeft: true, canRight: true };
+    const [t1, t2] = tile;
+    let canLeft = false, canRight = false;
+    if (side === 'left' || side === 'both') if (t1 === boardLeftVal || t2 === boardLeftVal) canLeft = true;
+    if (side === 'right' || side === 'both') if (t1 === boardRightVal || t2 === boardRightVal) canRight = true;
+    return { canLeft, canRight };
+  };
+
+  const executeMove = (playerIndex, tileIndex, side) => {
+    const player = players[playerIndex];
+    const tile = player.hand[tileIndex];
+    const newBoard = [...board];
+    const newPlayers = [...players];
+    newPlayers[playerIndex].hand.splice(tileIndex, 1);
+    let playedTile = [...tile];
+
+    if (side === 'root') {
+      newBoard.push({ tile: playedTile, playedAt: 'root' });
+      setBoardLeftVal(playedTile[0]);
+      setBoardRightVal(playedTile[1]);
+    } else if (side === 'left') {
+      if (playedTile[1] === boardLeftVal) setBoardLeftVal(playedTile[0]);
+      else { playedTile = [playedTile[1], playedTile[0]]; setBoardLeftVal(playedTile[0]); }
+      newBoard.unshift({ tile: playedTile, playedAt: 'left' });
+    } else {
+      if (playedTile[0] === boardRightVal) setBoardRightVal(playedTile[1]);
+      else { playedTile = [playedTile[1], playedTile[0]]; setBoardRightVal(playedTile[1]); }
+      newBoard.push({ tile: playedTile, playedAt: 'right' });
+    }
+
+    setBoard(newBoard);
+    setPlayers(newPlayers);
+    setSelectedTileIndex(null);
+    setConsecutivePasses(0); 
+    if (newPlayers[playerIndex].hand.length === 0) endGame(newPlayers[playerIndex]);
+    else nextTurn();
+  };
+
+  const nextTurn = () => { setTurnIndex(prev => (prev + 1) % players.length); };
+
+  const endGame = (winner) => {
+    let resultMsg = '', pts = 0, isHumanWinner = false;
+    if (winner === 'draw') {
+        let minPoints = 999;
+        let winnerPlayer = null;
+        players.forEach(p => {
+            const pPoints = countPoints(p.hand);
+            if (pPoints < minPoints) { minPoints = pPoints; winnerPlayer = p; }
+        });
+        if (winnerPlayer?.team === 1) { resultMsg = 'Jogo Travado! Você venceu nos pontos.'; isHumanWinner = true; pts = 10; }
+        else { resultMsg = 'Jogo Travado! Oponente venceu nos pontos.'; pts = -5; }
+    } else {
+        if (winner.team === 1) { resultMsg = 'VITÓRIA! Você bateu!'; isHumanWinner = true; pts = 20; }
+        else { resultMsg = 'Você perdeu!'; pts = -10; }
+    }
+    setCoins(prev => prev + pts);
+    setGameResult({ winnerName: typeof winner !== 'string' ? winner.name : 'Ninguém', isHumanWin: isHumanWinner, message: resultMsg, points: pts });
+    setCurrentScreen('result');
+  };
+
+  const countPoints = (hand) => hand.reduce((acc, t) => acc + t[0] + t[1], 0);
+
+  const handleTileClick = (index) => {
+    if (players[turnIndex].type !== 'human') return;
+    if (selectedTileIndex === index) { setSelectedTileIndex(null); return; }
+    const tile = players[0].hand[index];
+    const { canLeft, canRight } = checkPlayable(tile, 'both');
+    if (canLeft || canRight) {
+       setSelectedTileIndex(index);
+       if (board.length === 0) executeMove(0, index, 'root');
+    } else {
+        setMessage('Esta pedra não encaixa!');
+        setTimeout(() => setMessage('Sua vez'), 1500);
+    }
+  };
+
+  const handlePlaySelected = (side) => {
+      if (selectedTileIndex === null) return;
+      const tile = players[0].hand[selectedTileIndex];
+      const { canLeft, canRight } = checkPlayable(tile, side);
+      if (side === 'left' && canLeft) executeMove(0, selectedTileIndex, 'left');
+      else if (side === 'right' && canRight) executeMove(0, selectedTileIndex, 'right');
+      else setMessage('Não encaixa desse lado!');
+  };
+
+  const handleDraw = () => {
+      if (boneyard.length > 0) {
+          const newPile = [...boneyard];
+          const tile = newPile.pop();
+          setBoneyard(newPile);
+          const newPlayers = [...players];
+          if(tile) newPlayers[0].hand.push(tile);
+          setPlayers(newPlayers);
+          setMessage('Você comprou uma pedra.');
+      } else {
+          setMessage('Você passou a vez.');
+          setConsecutivePasses(prev => prev + 1);
+          nextTurn();
+      }
+  };
+
+  useEffect(() => {
+    if (currentScreen !== 'game') return;
+    const currentPlayer = players[turnIndex];
+    if (consecutivePasses >= players.length) { endGame('draw'); return; }
+    if (currentPlayer.type === 'ai') {
+        aiTimeoutRef.current = window.setTimeout(() => runAiLogic(currentPlayer, turnIndex), 1500);
+    } else {
+        setMessage(`Sua vez, ${players[0].name}!`);
+    }
+    return () => { if (aiTimeoutRef.current) clearTimeout(aiTimeoutRef.current); };
+  }, [turnIndex, currentScreen, consecutivePasses]);
+
+  const runAiLogic = (aiPlayer, pIndex) => {
+      setMessage(`${aiPlayer.name} está pensando...`);
+      const hand = aiPlayer.hand;
+      const playableMoves = [];
+      
+      if (board.length === 0) {
+          let bestIdx = 0, maxSum = -1;
+          hand.forEach((t, i) => { if (t[0]+t[1] > maxSum) { maxSum = t[0]+t[1]; bestIdx = i; } });
+          executeMove(pIndex, bestIdx, 'root');
+          return;
+      }
+      
+      hand.forEach((tile, i) => {
+          const { canLeft, canRight } = checkPlayable(tile, 'both');
+          if (canLeft) playableMoves.push({ index: i, side: 'left' });
+          if (canRight) playableMoves.push({ index: i, side: 'right' });
+      });
+      
+      if (playableMoves.length === 0) {
+          if (boneyard.length > 0 && gameMode === '1x1') {
+              const newPile = [...boneyard];
+              const tile = newPile.pop();
+              if (tile) {
+                  setBoneyard(newPile);
+                  const newPlayers = [...players];
+                  newPlayers[pIndex].hand.push(tile);
+                  setPlayers(newPlayers);
+                  setMessage(`${aiPlayer.name} comprou.`);
+                  setTimeout(() => runAiLogic(newPlayers[pIndex], pIndex), 1000); 
+              }
+          } else {
+              setMessage(`${aiPlayer.name} passou.`);
+              setConsecutivePasses(prev => prev + 1);
+              nextTurn();
+          }
+          return;
+      }
+      
+      let chosenMove = playableMoves[Math.floor(Math.random() * playableMoves.length)];
+      if (aiPlayer.difficulty === 'hard') {
+          chosenMove = playableMoves.sort((a, b) => {
+               const tileA = hand[a.index], tileB = hand[b.index];
+               return (tileB[0]+tileB[1]) - (tileA[0]+tileA[1]);
+          })[0];
+      }
+      executeMove(pIndex, chosenMove.index, chosenMove.side);
+  };
+
+  // --- RENDERS ---
+
+  const renderNameScreen = () => (
+    <div style={S.card}>
+      <h1 style={S.title}>SCHOLA DA MENTE</h1>
+      <h3 style={S.subTitle}>Passatempo Inteligente</h3>
+      <label style={S.label}>Como posso te chamar?</label>
+      <input style={S.input} value={userName} onChange={(e) => setUserName(e.target.value)} placeholder="Digite seu nome" maxLength={15} />
+      <button style={S.button(true)} onClick={handleNameSubmit}>ENTRAR</button>
+    </div>
+  );
+
+  const renderModeScreen = () => (
+    <div style={S.card}>
+      <h2 style={S.title}>Escolha o Modo</h2>
+      <button style={S.button()} onClick={() => handleModeSelect('1x1')}>Individual (1 vs 1)</button>
+      <button style={S.button()} onClick={() => handleModeSelect('individual_4')}>Mesa Cheia (Você vs 3)</button>
+      <button style={S.button()} onClick={() => handleModeSelect('2x2')}>Em Dupla (2 vs 2)</button>
+      <div style={{marginTop: 20}}>
+        <button style={{...S.button(), fontSize: '1rem', padding: '15px'}} onClick={() => setCurrentScreen('name')}>VOLTAR</button>
+      </div>
+    </div>
+  );
+
+  const renderPartnerDiffScreen = () => (
+    <div style={S.card}>
+      <h2 style={S.title}>{gameMode === '2x2' ? 'Escolha seu Parceiro' : 'Nível da IA'}</h2>
+      {gameMode === '2x2' ? (
+        <React.Fragment>
+           <button style={S.button()} onClick={() => handleConfigConfirm('easy')}>Ana Real (Iniciante)</button>
+           <button style={S.button()} onClick={() => handleConfigConfirm('medium')}>Seu Bento (Médio)</button>
+           <button style={S.button()} onClick={() => handleConfigConfirm('hard')}>Prof. Damas (Avançado)</button>
+        </React.Fragment>
+      ) : (
+        <React.Fragment>
+           <button style={S.button()} onClick={() => handleConfigConfirm('easy')}>Iniciante</button>
+           <button style={S.button()} onClick={() => handleConfigConfirm('medium')}>Médio</button>
+           <button style={S.button()} onClick={() => handleConfigConfirm('hard')}>Profissional</button>
+        </React.Fragment>
+      )}
+       <div style={{marginTop: 20}}>
+        <button style={{...S.button(), fontSize: '1rem', padding: '15px'}} onClick={() => setCurrentScreen('mode')}>VOLTAR</button>
+      </div>
+    </div>
+  );
+
+  const renderThemeScreen = () => (
+    <div style={S.card}>
+      <h2 style={S.title}>Escolha o Tema</h2>
+      <div style={{display: 'flex', flexWrap: 'wrap', justifyContent: 'center'}}>
+        {Object.keys(THEMES).map(k => (
+            <button key={k} style={{...S.button(), backgroundColor: THEMES[k].bg, color: THEMES[k].text, border: '2px solid white', borderBottom: '4px solid #aaa'}} onClick={() => setTheme(k)}>{THEMES[k].name}</button>
+        ))}
+      </div>
+      <button style={{...S.button(true), marginTop: 30, transform: 'scale(1.1)'}} onClick={startGame}>INICIAR JOGO</button>
+    </div>
+  );
+
+  const TileView = ({ v1, v2, selected = false, hidden = false, onClick, horizontal = false }) => {
+    if (hidden) return <div style={S.tileBack}></div>;
+    const isDouble = v1 === v2;
+    const style = {
+        ...S.tile(selected, true),
+        flexDirection: isDouble && horizontal ? 'column' : (horizontal ? 'row' : 'column'),
+        width: horizontal && !isDouble ? '100px' : '60px',
+        height: horizontal && !isDouble ? '60px' : '110px',
+        gap: '5px'
+    };
+    return (
+        <div style={style} onClick={onClick}>
+            <span style={{fontSize: '1.5rem'}}>{v1}</span>
+            <div style={{width: horizontal && !isDouble ? '2px' : '80%', height: horizontal && !isDouble ? '80%' : '2px', background: '#000'}}></div>
+            <span style={{fontSize: '1.5rem'}}>{v2}</span>
+        </div>
+    );
+  };
+
+  const renderGameScreen = () => {
+    const humanHand = players[0]?.hand || [];
+    const isMyTurn = players[turnIndex]?.id === 0;
+
+    let actions = null;
+    if (isMyTurn) {
+        if (selectedTileIndex !== null) {
+            const t = humanHand[selectedTileIndex];
+            const { canLeft, canRight } = checkPlayable(t, 'both');
+            if (board.length === 0) {
+                 actions = <button style={{...S.button(true), margin: 0, padding: '15px 30px'}} onClick={() => handlePlaySelected('root')}>JOGAR PEÇA</button>
+            } else {
+                actions = (
+                    <div style={{display: 'flex', justifyContent: 'center', gap: '10px'}}>
+                        {canLeft && <button style={{...S.button(true), margin: 0, padding: '15px 20px', fontSize: '1.2rem'}} onClick={() => handlePlaySelected('left')}>NA ESQUERDA</button>}
+                        {canRight && <button style={{...S.button(true), margin: 0, padding: '15px 20px', fontSize: '1.2rem'}} onClick={() => handlePlaySelected('right')}>NA DIREITA</button>}
+                    </div>
+                )
+            }
+        } else {
+            let hasMove = false;
+            humanHand.forEach(t => { const c = checkPlayable(t, 'both'); if (c.canLeft || c.canRight) hasMove = true; });
+            if (!hasMove) {
+                 if (boneyard.length > 0) actions = <button style={{...S.button(), margin: 0, padding: '15px'}} onClick={handleDraw}>CAVAR ({boneyard.length})</button>
+                 else actions = <button style={{...S.button(), margin: 0, padding: '15px'}} onClick={handleDraw}>PASSAR VEZ</button>
+            }
+        }
+    }
+
+    return (
+      <div style={S.gameArea}>
+        {/* Painel Superior */}
+        <div style={S.topPanel}>
+           <div style={S.infoBox(true)}>
+               <span style={{fontSize: '0.8rem', textTransform: 'uppercase'}}>Moedas</span>
+               <span style={{fontSize: '1.4rem'}}>💰 {coins}</span>
+           </div>
+           
+           <div style={{...S.infoBox(false), flex: 1, minWidth: '200px', background: 'linear-gradient(to bottom, #FFF, #EEE)'}}>
+               <span style={{fontSize: '1.2rem', color: '#2E7D32'}}>{message}</span>
+           </div>
+
+           {players.filter(p => p.id !== 0).map(p => (
+               <div key={p.id} style={{
+                   ...S.infoBox(turnIndex === players.indexOf(p)),
+                   opacity: turnIndex === players.indexOf(p) ? 1 : 0.7,
+                   borderColor: turnIndex === players.indexOf(p) ? '#D32F2F' : '#555'
+               }}>
+                   <span style={{fontSize: '0.8rem'}}>{p.name}</span>
+                   <span style={{fontSize: '1.2rem'}}>{p.hand.length} 🀄</span>
+               </div>
+           ))}
+        </div>
+
+        {/* Mesa (Flexível) */}
+        <div style={S.boardArea(theme)}>
+           {board.length === 0 && <div style={{width:'100%', textAlign:'center', color: '#FFF', fontSize: '1.8rem', opacity: 0.8, textShadow: '2px 2px 5px #000'}}>Mesa de Jogo - Aguardando Jogada</div>}
+           {board.map((piece, idx) => (
+               <div key={idx} style={{margin: '0 1px'}}>
+                  <TileView v1={piece.tile[0]} v2={piece.tile[1]} horizontal={piece.tile[0] !== piece.tile[1]} />
+               </div>
+           ))}
+        </div>
+
+        {/* Área do Jogador (Fixo no Fundo) */}
+        <div style={S.playerArea}>
+            <div style={{height: '60px', display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: '5px'}}>
+                {actions}
+                {!isMyTurn && <span style={{fontSize: '1.2rem', color: '#FFF', fontWeight:'bold', background: 'rgba(0,0,0,0.6)', padding: '8px 16px', borderRadius: '20px', border: '1px solid #FFF'}}>Aguarde...</span>}
+            </div>
+
+            <div style={S.handArea}>
+                {humanHand.map((tile, i) => {
+                    const { canLeft, canRight } = checkPlayable(tile, 'both');
+                    const playable = isMyTurn && (canLeft || canRight || board.length === 0);
+                    return <TileView key={i} v1={tile[0]} v2={tile[1]} selected={selectedTileIndex === i} playable={playable} onClick={() => handleTileClick(i)} />;
+                })}
+            </div>
+            
+            <div style={{textAlign: 'center', color: '#FFF', fontWeight: 'bold'}}>
+               {isMyTurn && <small style={{fontSize: '1rem', opacity: 0.8}}>Toque na sua pedra para jogar</small>}
+            </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderResultScreen = () => (
+    <div style={S.card}>
+       <h1 style={{...S.title, color: gameResult?.isHumanWin ? '#2E7D32' : '#D32F2F', fontSize: '3rem'}}>
+           {gameResult?.isHumanWin ? 'VITÓRIA!' : 'FIM DE JOGO'}
+       </h1>
+       <p style={{fontSize: '1.8rem', fontWeight: 'bold'}}>{gameResult?.message}</p>
+       <div style={{fontSize: '4rem', margin: '30px 0', fontWeight: '900', color: '#FFD700', textShadow: '2px 2px 0 #000'}}>
+           {gameResult && gameResult.points > 0 ? '+' : ''}{gameResult?.points} Moedas
+       </div>
+       <p style={{fontSize: '1.4rem'}}>Saldo Total: {coins}</p>
+       <button style={S.button(true)} onClick={() => setCurrentScreen('game')}>JOGAR NOVAMENTE</button>
+       <button style={S.button()} onClick={() => startGame()}>REVANCHE</button>
+       <button style={{...S.button(), backgroundColor: '#444', color: '#fff'}} onClick={() => setCurrentScreen('name')}>MENU PRINCIPAL</button>
+    </div>
+  );
+
+  return (
+    <div style={S.container(theme)}>
+      {currentScreen === 'name' && renderNameScreen()}
+      {currentScreen === 'mode' && renderModeScreen()}
+      {currentScreen === 'players' && <div>...</div>}
+      {currentScreen === 'partnerOrDifficulty' && renderPartnerDiffScreen()}
+      {currentScreen === 'theme' && renderThemeScreen()}
+      {currentScreen === 'game' && renderGameScreen()}
+      {currentScreen === 'result' && renderResultScreen()}
+    </div>
+  );
+}
+
+// Inicializa o App
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+</script>
+</body>
+</html>
